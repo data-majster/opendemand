@@ -549,6 +549,11 @@ html[data-os="linux"] .os-linux .badge {
 		font-size: 17px;
 	}
 
+	.site-header .wrap {
+		flex-wrap: wrap;
+		gap: 12px;
+	}
+
 	.wrap {
 		padding-inline: 18px;
 	}

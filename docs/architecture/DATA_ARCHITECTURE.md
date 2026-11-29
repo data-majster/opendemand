@@ -215,4 +215,4 @@ The inventory/1 batch (ADR-0031, migration 008) stores only the immutable inputs
 - ADRs: `adr/README.md` (full index; semantics live in the referenced ADRs)
 - Contracts: `contracts/` (TAURI_IPC, SIDECAR_PROTOCOL, ARROW_SCHEMAS)
 - System structure: `SYSTEM_ARCHITECTURE.md`
-- Schema: `schema/001_init.sql` (frozen; SHA-256 in `schema/001_init.sha256`); current version adds 002–004 (`schema/004_review_decisions.sql`)
+- Schema: `schema/001_init.sql` (frozen; SHA-256 in `schema/001_init.sha256`), followed by migrations 002 through 009 (`schema/009_sparse_models.sql`); see `adr/README.md` for the migration index.

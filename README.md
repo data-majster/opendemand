@@ -1,18 +1,54 @@
 # OpenDemand
 
-Local-first, SKU-level demand forecasting for the desktop. One user, one local workspace: the SQLite database, retained sources, CSV/XLSX exports, and pre-migration backups live in a directory you choose, and no component of the application listens on the network.
+Local-first, SKU-level demand forecasting for the desktop. Import a planner export, generate a forecast, review changes, adjust the plan, and export CSV or XLSX. One user, one local workspace: the database, retained sources, exports, and pre-migration backups stay on your computer. No application component listens on the network.
 
-> **Status: Milestone 6 (weekly planning workflow) is implemented in development.** The chain canonical CSV → SQLite → Python sidecar (Naive, SeasonalNaive, AutoETS) → Rust champion selection → Svelte chart runs locally through `npm run tauri dev`. Milestone 3 added per-series comparable-origin selection (ADR-0017), production fallback, model comparison in the series view, run-scoped append-only overrides, and full-run CSV export; all are covered by automated tests against a real Rust workspace, including an end-to-end test that runs the packaged sidecar. Milestone 4 makes the AutoETS fit path about 3.7x faster with a bounded in-sidecar worker pool (ADR-0018), with byte-identical forecast output and the same cancellation, timeout, and failure behaviour. The measured 100/1,000/5,000/10,000-series results are in `docs/benchmarks/2026-10-14-milestone-4-performance.md`; the 10,000-series case runs in about 24 minutes, so the 10-minute scale target is documented as unmet and remains a hypothesis. A guided import now converts raw SAP, Subiekt, Comarch, and Excel (`xlsx`) exports into the same canonical observations through a versioned parsing descriptor (ADR-0019, ADR-0020), with named configurations saved in migration 002 behind a verified pre-migration backup (ADR-0021). Milestone 6 adds the weekly planning workflow (ADR-0022): the wizard preselects the one saved configuration whose descriptor exactly matches the latest revision, a committed import forecasts the returned revision automatically, duplicate imports reuse that revision's newest completed run instead of forecasting again, and the comparison pairs the newest completed run with the immediately previous revision's run — SKU × location demand-cell changes and baseline forecast deltas aligned by calendar week, with horizon edges shown but never counted as changes. The comparison is derived at read time, needs no migration, and is covered by tests that run the real sidecar. The multi-worker engine path is run by CI on Linux and Windows (and by the macOS job) and was verified with the PyInstaller sidecar on macOS on 2026-10-14; the bundled multi-worker path on Windows and Linux stays unverified. `model_failure` series and aggregates-only storage are not exercised. Periodic backups, MCP, and XLSX export are not implemented yet. Nothing here is ready for production use.
+> **Development preview, not a production release.** Use synthetic data or disposable test copies. Do not rely on a build for live business decisions. Automated tests are not evidence of forecast accuracy or business savings.
 
-> **Current workflow (ADR-0025/0026):** The one-click weekly flow in the milestone history above is historical. Import, on-demand forecast, and run comparison are separate actions; forecast generation asks whether to estimate missing weeks for that run only, without changing imported history. Weekly orchestration is deferred to Pipelines. XLSX export is implemented under ADR-0025; its save-dialog and manual Excel/LibreOffice checks remain unverified.
+## Try the preview
+
+- [Download v0.5.3](https://github.com/filki/opendemand/releases/tag/v0.5.3): unsigned packages for Windows x64, macOS Apple Silicon, and Linux x64. Python is included; a separate Python installation is not required.
+- Follow [First forecast](#first-forecast) with two small synthetic files. The sample covers import, forecast, comparison, one manual override, and CSV export.
+- [Help test or contribute](CONTRIBUTING.md#starter-work): bounded tasks for planners, import testers, and developers. No real business data is needed.
+- [Download catalog](https://filki.github.io/opendemand/), [CI](https://github.com/filki/opendemand/actions/workflows/ci.yml), and [security policy](SECURITY.md).
+
+## Release and development status
+
+The published **v0.5.3** preview is built from `542cc5d`. The application changes through `b7a43fb` on **`main`** go further. The package version alone does not identify those source-only changes; include the commit when reporting a source build.
+
+### Available in v0.5.3
+
+- Home screen and workspace creation, opening, switching, rename, and deletion, with protection for the default workspace.
+- Canonical CSV import and guided CSV/TXT/XLSX preprocessing for planner exports, with column mapping, validation, preview, and saved configurations.
+- Naive, SeasonalNaive(52), and AutoETS(52), comparable-origin model selection, and an explicit Naive fallback when evidence is insufficient.
+- Separate import, on-demand forecast, and run-comparison actions. Optional missing-week estimation applies to one forecast, not stored history.
+- Run-scoped manual overrides, baseline/effective charts, a persistent coverage/exception overview, and filtered run comparison.
+- Full-run CSV and native XLSX export (`Plan` and `Summary` sheets). Import and run review support English, Polish, and Spanish.
+
+### Implemented on main, not in v0.5.3
+
+- Planner decision memory: notes, review acknowledgements, and reasons for manual changes (ADR-0027).
+- A ranked exception inbox with explicit review rules (ADR-0028).
+- An immutable official plan for each history cutoff, with pinned override revisions (ADR-0029).
+- Retrospective forecast value added (FVA): compare published baseline and adjusted plans against confirmed actuals, with persistent-bias evidence (ADR-0030).
+- Inventory batch import and explainable replenishment proposals from a published plan and an inventory snapshot (ADR-0031).
+- Opt-in Croston-SBA and TSB candidates for eligible intermittent-demand series. The default three-model set is unchanged (ADR-0032).
+
+Build `main` with the [development setup](#development) to test these additions. Use a separate sample workspace: newer schema migrations are not a downgrade path to v0.5.3. See the [ADR index](docs/architecture/adr/README.md) and [IPC contract](docs/architecture/contracts/TAURI_IPC.md) for exact semantics.
+
+### Evidence and limits
+
+- Automated suites exercise the Rust workspace, schema recovery and migrations, typed IPC, Python engine, frontend, and bundled-sidecar forecasts. CI runs the Python engine on Linux and Windows. The bundled multi-worker path on Windows/Linux, `model_failure` end-to-end cases, and end-to-end aggregates-only storage remain verification gaps. Package checks do not replace clean-machine installer or GUI tests.
+- The [2026-10-18 macOS package check](docs/verification/2026-10-18-preview-smoke.md) matched the published artifact digest and exercised its bundled engine with the source integration harness, including the synthetic quickstart and CSV/XLSX export. It did not launch the shipped desktop GUI.
+- The [four-worker benchmark](docs/benchmarks/2026-10-14-milestone-4-performance.md) measured 1,000 synthetic series in 140.7 seconds versus 524.9 seconds sequentially on an Apple M1 Pro. The 10,000-series case took 23.7 minutes, so the 10-minute target is **not met**. This is an engine benchmark, not a current installer or accuracy benchmark.
+- Coverage is not forecast accuracy. The repository does not yet include a customer pilot or a measured business-benefit report.
+- Installers are unsigned. Full clean-machine Windows/Linux installation and native save-dialog checks remain unverified. Earlier macOS CSV save/cancel verification does not cover the current XLSX dialog; opening XLSX in Excel and LibreOffice remains unverified. Automated tests read exported workbooks back with `calamine`.
+- Weekly import-and-forecast orchestration belongs to Pipelines (ADR-0026). Scheduled imports, periodic backups and guided restore, optional read-only MCP, and true monthly forecasting remain deferred. A verified pre-migration backup already exists.
 
 ## Application
 
-The approved planner improvements add a persistent run overview with coverage and exceptions, demand/forecast/presence filters for weekly comparison, workspace language selection for import and weekly review (English, Polish, Spanish), and native XLSX export with `Plan` and `Summary` sheets (ADR-0025). No migration or forecasting-policy change is required. Coverage is not forecast accuracy. Native XLSX save-dialog and Excel/LibreOffice application checks remain unverified; automated tests read the workbook back with `calamine`.
-
 - **Desktop shell**: Tauri v2 with a static SvelteKit frontend (Svelte 5 runes, TanStack Query) and `tauri-specta` typed IPC.
 - **Core**: Rust; sole owner of the workspace SQLite database (WAL, one serialized writer, one transaction per persist).
-- **Forecasting**: Python sidecar, one job process per job with a bounded worker pool inside it (ADR-0018), Arrow IPC files and versioned JSONL; Naive, SeasonalNaive(52), and AutoETS(52), with Rust as the only selector.
+- **Forecasting**: Python sidecar, one job process per job with a worker pool inside it (ADR-0018), Arrow IPC files and versioned JSONL. Rust owns eligibility and model selection; additional sparse-demand candidates are opt-in on `main` only.
 - **Optional MCP adapter**: read-only, opt-in, deferred beyond the current milestone.
 
 Target platforms are Windows x64, macOS Apple Silicon, and Linux x64.
@@ -42,7 +78,7 @@ Two synthetic files in [`examples/quickstart/`](examples/quickstart/) give a com
 
 The files carry the same three columns as `canonical/1`, so the guided import binds `series_key`, `week_start`, and `quantity` directly.
 
-1. **Create a separate sample workspace** for these files, so your real workspace stays untouched.
+1. Install [v0.5.3](https://github.com/filki/opendemand/releases/tag/v0.5.3), launch OpenDemand, and **create a separate sample workspace** from the home screen. Keep any existing workspace untouched. For expected unsigned-build warnings, see [Trying the development preview](CONTRIBUTING.md#trying-the-development-preview).
 2. Choose **Guided import…** and open `first-import.csv`. Confirm the mapping (`series_key`, `week_start`, `quantity`) and save it as a named configuration, for example "Quickstart sample".
 3. Press **Import**. The revision is stored.
 4. Press **Generate forecast** and choose whether to estimate missing weeks for this forecast. The imported history stays unchanged.
@@ -61,21 +97,23 @@ Forty-eight weeks is enough history for an evaluated Naive champion, so every se
 
 - `docs/architecture/` — accepted decisions (`adr/`), data semantics, system structure, the frozen initial schema (`schema/001_init.sql` plus its SHA-256), and the implemented IPC/Arrow contracts (`contracts/`).
 - `docs/agents/` — engineering-skill configuration: issue tracker, triage labels, domain docs.
+- `docs/verification/` - scoped check reports that separate observed results from remaining manual tests.
 - `src-tauri/` — Rust core and Tauri desktop shell (SQLite owner, job orchestration, selection, persistence).
 - `src/` — SvelteKit frontend with generated typed IPC bindings.
 - `examples/quickstart/` — the two synthetic files used by the **First forecast** walkthrough.
-- `python/opendemand_engine/` — Python forecasting sidecar (one job process per job, Arrow IPC + JSONL, bounded worker pool).
+- `python/opendemand_engine/` — Python forecasting sidecar (one job process per job, Arrow IPC + JSONL, worker pool).
 - `tests/` — architecture/schema integration tests, engine tests, frontend tests, and fixtures.
 - `GLOSSARY.md` — the project vocabulary.
 - `.kilo/command/` — local agent commands (`/tdd`, `/review`, `/to-tickets`, `/caveman`, `/find-skills`).
+- `.kilo/plans/` — approved implementation plans and readiness work.
 
 ## Development
 
-Prerequisites: Node 22, stable Rust, and [uv](https://docs.astral.sh/uv/) (Python 3.12 is fetched automatically).
+Prerequisites: Node 22, stable Rust, the [Tauri v2 system dependencies](https://v2.tauri.app/start/prerequisites/) for your platform, and [uv](https://docs.astral.sh/uv/) (Python 3.12 is fetched automatically).
 
 ```bash
 uv sync                # Python sidecar environment (.venv)
-npm install            # frontend dependencies
+npm ci                 # locked frontend dependencies
 npm run tauri dev      # run the desktop application
 ```
 

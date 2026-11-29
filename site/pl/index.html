@@ -7,16 +7,26 @@
 	<title>OpenDemand — prognozowanie popytu na Twoim komputerze</title>
 	<meta
 		name="description"
-		content="OpenDemand to aplikacja na komputer do cotygodniowego prognozowania popytu. Wczytaj eksport z planera — CSV, TXT albo Excel — zapisz mapowanie kolumn, prognozuj każdy produkt najlepszym z trzech modeli, poprawiaj pojedyncze tygodnie, porównuj najnowszy przebieg z poprzednim i eksportuj plan. Dane zostają na Twoim komputerze. Niepodpisana wersja rozwojowa, licencja AGPL-3.0-only."
+		content="Wypróbuj OpenDemand v0.5.3: lokalne prognozy tygodniowe, korekty planisty, porównanie przebiegów i eksport CSV/XLSX. Nowe funkcje przeglądu, FVA, zapasów i popytu sporadycznego są tylko w kodzie main. Niepodpisana wersja testowa, nie do produkcji. Pomóż w testach i rozwoju."
 	/>
 	<meta property="og:title" content="OpenDemand — prognozowanie popytu na Twoim komputerze" />
 	<meta
 		property="og:description"
-		content="Tydzień po tygodniu: wczytaj eksport z planera, prognozuj trzema modelami, porównuj przebiegi i eksportuj plan. Wyniki zostają na Twoim komputerze. Otwarty kod, licencja AGPL-3.0-only, niepodpisana wersja rozwojowa."
+		content="Pobierz niepodpisaną wersję v0.5.3 lub pomóż testować dodatki dostępne tylko w kodzie main. Import, prognoza, porównanie i eksport lokalnie. Szukamy testerów i współtwórców, nie obiecujemy gotowości produkcyjnej."
 	/>
 	<meta property="og:type" content="website" />
+	<meta property="og:url" content="https://filki.github.io/opendemand/pl/" />
+	<meta property="og:locale" content="pl_PL" />
+	<meta property="og:image" content="https://filki.github.io/opendemand/assets/icon-512.png" />
+	<meta property="og:image:width" content="512" />
+	<meta property="og:image:height" content="512" />
+	<meta property="og:image:alt" content="Ikona projektu OpenDemand" />
+	<meta name="twitter:card" content="summary" />
+	<meta name="twitter:image" content="https://filki.github.io/opendemand/assets/icon-512.png" />
+	<meta name="twitter:image:alt" content="Ikona projektu OpenDemand" />
+	<link rel="canonical" href="https://filki.github.io/opendemand/pl/" />
 	<link rel="icon" href="../favicon.svg" type="image/svg+xml" />
-	<link rel="stylesheet" href="../assets/style.css" />
+	<link rel="stylesheet" href="../assets/style.css?v=20261018" />
 </head>
 <body>
 	<a class="skip-link" href="#main">Przejdź do treści</a>
@@ -42,19 +52,21 @@
 				<p class="lede">
 					OpenDemand to aplikacja na komputer do cotygodniowego prognozowania popytu.
 					Wczytaj eksport z planera — CSV, TXT albo Excel — zmapuj kolumny raz i używaj
-					zapisanej konfiguracji co tydzień. Aplikacja prognozuje każdy produkt
-					najlepszym z trzech modeli, pozwala poprawiać pojedyncze tygodnie, porównać
+					zapisanej konfiguracji co tydzień. Aplikacja porównuje trzy modele prognoz,
+					pozwala poprawiać pojedyncze tygodnie, porównać
 					najnowszy przebieg z poprzednim i wyeksportować cały plan. Dane zostają na
 					Twoim komputerze. Konto nie jest potrzebne. Aplikacja nie wysyła danych do
 					internetu.
 				</p>
 				<div class="hero-actions">
 					<a class="button button-primary" href="#download">Pobierz v0.5.3</a>
-					<a class="button button-secondary" href="https://github.com/filki/opendemand">Zobacz kod</a>
+					<a class="button button-secondary" href="#contribute">Pomóż w testach i rozwoju</a>
 				</div>
 				<p class="fine-print">
 					Niepodpisana wersja rozwojowa. Licencja: AGPL-3.0-only. Wersje dla Windows x64,
-					macOS z Apple Silicon i Linux x64.
+					macOS z Apple Silicon i Linux x64. Dodatkowe funkcje
+					<a href="#development">kodu main nie są w tych instalatorach</a>.
+					Używaj danych syntetycznych; to nie jest wydanie produkcyjne.
 				</p>
 			</section>
 
@@ -119,19 +131,20 @@
 					</svg>
 				</div>
 				<figcaption>
-					Pokazana prognoza to przykład, a nie obietnica. Dla prawdziwych danych
-					aplikacja wybiera najlepszy z trzech modeli dla każdego produktu.
+					To ilustracja, nie zrzut aplikacji ani obietnica trafności prognozy.
+					Wybór modelu wymaga porównywalnych testów historycznych; bez nich aplikacja
+					stosuje jawnie wskazany model zastępczy.
 				</figcaption>
 			</figure>
 
 			<section class="section" aria-labelledby="how-title">
-				<h2 id="how-title">Co aplikacja robi dzisiaj</h2>
+				<h2 id="how-title">Co robi wersja v0.5.3</h2>
 				<p class="section-lede">
 					Nowy w aplikacji? Wypróbuj
 					<a href="https://github.com/filki/opendemand#first-forecast">przykładowy scenariusz</a>:
 					dwa małe pliki
-					(<a href="https://github.com/filki/opendemand/blob/main/examples/quickstart/first-import.csv">plik A</a>,
-					<a href="https://github.com/filki/opendemand/blob/main/examples/quickstart/weekly-update.csv">późniejszy import</a>)
+					(<a href="https://github.com/filki/opendemand/blob/v0.5.3/examples/quickstart/first-import.csv">plik A</a>,
+					<a href="https://github.com/filki/opendemand/blob/v0.5.3/examples/quickstart/weekly-update.csv">późniejszy import</a>)
 					pokazują import z kreatorem, pierwszą prognozę, a następnie osobną prognozę i porównanie nowszych danych — bez prawdziwych danych.
 				</p>
 				<ol class="steps">
@@ -149,8 +162,9 @@
 						<p>
 							Po imporcie wybierz Wygeneruj prognozę, gdy będziesz gotowy. Jeśli brakuje
 							tygodni, zdecyduj, czy oszacować je tylko dla tej prognozy; zapisane dane
-							historyczne się nie zmienią. Aplikacja wybierze najlepszy z trzech modeli
-							(Naive, SeasonalNaive, AutoETS) dla każdego produktu. Wszystko działa
+							historyczne się nie zmienią. Aplikacja porówna Naive, SeasonalNaive i AutoETS
+							dla każdego produktu; bez wystarczających danych porównawczych użyje Naive.
+							Wszystko działa
 							lokalnie, bez Pythona i innych narzędzi.
 						</p>
 					</li>
@@ -176,7 +190,8 @@
 				<h2 id="download-title">Pobierz</h2>
 				<p class="section-lede">
 					To wersja rozwojowa do wczesnych testów. Wybierz paczkę dla swojego systemu.
-					Wszystkie instalatory poniżej są w wersji v0.5.3.
+					Wszystkie instalatory poniżej to v0.5.3, zbudowane z commita 542cc5d.
+					Nie zawierają <a href="#development">późniejszych funkcji dostępnych tylko w kodzie</a>.
 				</p>
 
 				<article class="product-band">
@@ -262,25 +277,76 @@
 				</article>
 
 				<p class="catalog-note">
-					To statyczna strona. Bez kont, bez śledzenia i bez ciasteczek. Ładuje tylko
-					własne pliki. Więcej narzędzi z tej samej pracowni pojawi się tu później.
+					Utwórz osobny workspace testowy. Workspace po migracji w nowszym kodzie nie
+					jest przeznaczony dla starszego wydania. Ta strona nie ma kont, śledzenia ani
+					ciasteczek i ładuje tylko własne pliki.
 				</p>
+			</section>
+
+			<section class="section" id="development" aria-labelledby="development-title">
+				<h2 id="development-title">W kodzie, nie w instalatorze v0.5.3</h2>
+				<p class="section-lede">
+					Kod na <a href="https://github.com/filki/opendemand/tree/main">main</a>
+					zawiera sześć późniejszych grup funkcji. Mają testy automatyczne, ale nie ma
+					ich w opublikowanych instalatorach. Skorzystaj z
+					<a href="https://github.com/filki/opendemand#development">instrukcji uruchomienia kodu</a>
+					i osobnego workspace testowego. W zgłoszeniu podaj commit, nie tylko numer wersji paczki.
+				</p>
+				<div class="status-col">
+					<ul>
+						<li>Notatki, potwierdzenia przeglądu i uzasadnienia ręcznych zmian planu</li>
+						<li>Uporządkowana lista wyjątków z jawnymi regułami przeglądu</li>
+						<li>Niezmienny oficjalny plan przypisany do końca historii danych</li>
+						<li>Ocena wartości korekt planisty (FVA) po uzyskaniu danych rzeczywistych i wykrywanie stałego błędu kierunkowego</li>
+						<li>Import stanów magazynowych i wyjaśniane propozycje uzupełnienia zapasu</li>
+						<li>Opcjonalne Croston-SBA i TSB dla serii z popytem sporadycznym; domyślny zestaw modeli pozostaje bez zmian</li>
+					</ul>
+				</div>
+			</section>
+
+			<section class="section" id="contribute" aria-labelledby="contribute-title">
+				<h2 id="contribute-title">Pomóż rozwijać wersję testową</h2>
+				<p class="section-lede">
+					Szukamy planistów do sprawdzenia przebiegu pracy oraz współtwórców do testów
+					importu, instalacji i eksportu. Zacznij od danych syntetycznych, nie od firmowego workspace.
+				</p>
+				<div class="status-grid">
+					<div class="status-col">
+						<h3>Sprawdź cały przebieg pracy</h3>
+						<ul>
+							<li>Wykonaj <a href="https://github.com/filki/opendemand#first-forecast">przykład z dwoma plikami</a>; znajomość kodu nie jest potrzebna.</li>
+							<li>Dodaj raport instalacji na czystym systemie w <a href="https://github.com/filki/opendemand/issues/21">zgłoszeniu #21</a>.</li>
+							<li>Podaj system, paczkę lub commit, krok z błędem i oczekiwany wynik. Bez danych firmowych i sekretów.</li>
+						</ul>
+					</div>
+					<div class="status-col">
+						<h3>Wybierz konkretne zadanie</h3>
+						<ul>
+							<li>Sprawdź nietypowe <a href="https://github.com/filki/opendemand/issues/23">eksporty CSV (#23)</a> lub <a href="https://github.com/filki/opendemand/issues/24">skoroszyty XLSX (#24)</a>.</li>
+							<li>Pomóż zweryfikować istniejącą <a href="https://github.com/filki/opendemand/issues/20">instrukcję startową (#20)</a> lub <a href="https://github.com/filki/opendemand/issues/26">eksport XLSX (#26)</a>.</li>
+							<li>Przed zmianą kodu przeczytaj <a href="https://github.com/filki/opendemand/blob/main/CONTRIBUTING.md#starter-work">zadania startowe i zasady projektu</a>.</li>
+						</ul>
+					</div>
+				</div>
 			</section>
 
 			<section class="section" aria-labelledby="status-title">
 				<h2 id="status-title">Uczciwy status</h2>
 				<p class="section-lede">
-					Główne funkcje działają w wersji rozwojowej, a testy automatyczne je sprawdzają.
-					Instalator jest eksperymentalny. Aplikacja nie jest gotowa do użytku
-					produkcyjnego.
+					Instalator jest eksperymentalny, niegotowy do produkcji. Testy automatyczne
+					nie dowodzą trafności prognoz ani oszczędności biznesowych. Instalacja na
+					czystym Windows/Linux, okna zapisu XLSX oraz otwarcie eksportów w Excelu
+					i LibreOffice nadal wymagają raportów ręcznych. Zobacz
+					<a href="https://github.com/filki/opendemand#evidence-and-limits">pomiary i ograniczenia</a>:
+					syntetyczny benchmark silnika dla 10 000 serii trwał 23,7 minuty, nie zakładane 10 minut.
 				</p>
 				<div class="status-grid">
 					<div class="status-col">
-						<h3>Działa dzisiaj</h3>
+						<h3>Dostępne w v0.5.3</h3>
 						<ul>
 							<li>Kreator wczytywania surowych eksportów CSV, TXT i Excel z podglądem i walidacją</li>
 							<li>Zapisane konfiguracje wczytywania: jedno mapowanie na kolejne tygodnie</li>
-							<li>Prognozy Naive, SeasonalNaive i AutoETS z automatycznym wyborem dla każdego produktu</li>
+							<li>Prognozy Naive, SeasonalNaive i AutoETS z wyborem opartym na testach historycznych i jawnym modelem zastępczym</li>
 							<li>Osobne działania: import, prognoza na żądanie i ręczne porównanie przebiegów</li>
 							<li>Wybór szacowania brakujących tygodni dla każdej prognozy, bez zmiany zapisanej historii</li>
 							<li>Zmiany popytu i prognozy bazowej między dwiema wersjami danych</li>
@@ -299,6 +365,7 @@
 							<li>Łączenie tygodniowego importu i prognozy w Pipelines (planowane)</li>
 							<li>Importy według harmonogramu</li>
 							<li>Opcjonalne połączenie MCP tylko do odczytu</li>
+							<li>Prognozy w rzeczywistych przedziałach miesięcznych</li>
 						</ul>
 					</div>
 				</div>
