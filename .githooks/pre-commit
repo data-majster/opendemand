@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+# Bramka 0 — szybka, przed commitem. Sekrety, zakazane pliki, rozmiar.
+set -u
+fail=0
+staged=$(git diff --cached --name-only --diff-filter=ACM)
+
+for f in $staged; do
+  case "$f" in
+    .env|.env.*|*.pem|*.key|*.p12|*.pfx|id_rsa*|id_ed25519*)
+      [ "$f" = ".env.example" ] && continue
+      echo "✗ zakazany plik w repo: $f"; fail=1 ;;
+  esac
+  if [ -f "$f" ]; then
+    size=$(wc -c < "$f" | tr -d ' ')
+    if [ "$size" -gt 2097152 ]; then
+      echo "✗ plik większy niż 2 MB: $f"; fail=1
+    fi
+  fi
+done
+
+if git diff --cached -U0 | grep -E '^\+' \
+  | grep -qE '(AKIA[0-9A-Z]{16}|gh[pousr]_[A-Za-z0-9]{36}|sk-[A-Za-z0-9]{24,}|-----BEGIN [A-Z ]*PRIVATE KEY-----|xox[baprs]-[A-Za-z0-9-]{10,})'; then
+  echo "✗ możliwy sekret w dodanych liniach"; fail=1
+fi
+
+if [ "$fail" -ne 0 ]; then
+  echo ""
+  echo "Commit przerwany. Popraw powyższe albo użyj 'git commit --no-verify' świadomie."
+  exit 1
+fi

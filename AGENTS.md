@@ -1,6 +1,6 @@
 # AGENTS.md
 
-OpenDemand is a local-first, SKU-level demand forecasting desktop application: one user, one local workspace, all business data on the machine, no network listeners. Milestones 1–6 work end-to-end in development; the forecasting workspace keeps imports, on-demand forecasts, and run comparison separate, while weekly orchestration is deferred to Pipelines (ADR-0026). `README.md` carries the honest status and verification gaps. Technical artifacts, docs, tests, and code are English.
+OpenDemand is a local-first, SKU-level demand forecasting desktop application: one user, one local workspace, all business data on the machine, no network listeners. The forecasting workspace keeps imports, on-demand forecasts, and run comparison separate; weekly orchestration is deferred to Pipelines (ADR-0026). Before changing public claims or testing a package, read `README.md` for the published-preview/source distinction and verification gaps. Technical artifacts, docs, tests, and code are English.
 ## Language
 Use ASD-STE100 as your primary language.
 ## Approved stack — preserve it
@@ -15,7 +15,7 @@ Decisions live in `docs/architecture/adr/` (start at `README.md` there); do not 
 ## Current-phase rules
 
 - **Migration 001 is frozen.** `docs/architecture/schema/001_init.sql` passed 44 integration/recovery tests on 2026-10-13. Its SHA-256 is recorded in `001_init.sha256`. Never edit it; schema changes require a new numbered migration and verified backup.
-- **Current scope: Milestone 6 and approved planner workflow improvements.** Preserve raw-source import, on-demand forecasts, the run-scoped planner, and run comparison. Weekly import-and-forecast orchestration belongs to Pipelines (ADR-0026). XLSX export follows ADR-0025. MCP, scheduled imports, periodic backups and restore, and the true monthly forecasting mode remain deferred until separately approved. Run comparison and overview output are derived at read time; never store comparison state.
+- **Current scope: the implemented forecasting and planner workflow.** Preserve raw-source import, on-demand forecasts, run comparison, CSV/XLSX export (ADR-0025), and the source-only additions in ADR-0027 through ADR-0032: decision memory, exception inbox, plan publication, retrospective FVA, inventory/replenishment, and opt-in sparse models. Weekly orchestration belongs to Pipelines (ADR-0026). MCP, scheduled imports, periodic backups and restore, and true monthly forecasting remain deferred until separately approved. Comparison, overview, FVA, and replenishment output are derived at read time; persist only the inputs and user-authored intent defined by the ADRs.
 - **Accepted ADRs are historical.** To change a decision, add a new ADR that supersedes the old one; the old record keeps its text.
 
 ## Verification
@@ -35,7 +35,7 @@ Run these tests before calling work done:
 - Domain vocabulary: `GLOSSARY.md` — use its terms in issues, tests, and docs.
 - Data semantics: `docs/architecture/DATA_ARCHITECTURE.md`. System structure: `docs/architecture/SYSTEM_ARCHITECTURE.md`.
 - Implemented IPC commands and planner/export semantics: `docs/architecture/contracts/TAURI_IPC.md`; generated `src/lib/bindings.ts` is the type source of truth.
-- Schema: `docs/architecture/schema/001_init.sql` (frozen) and `docs/architecture/schema/003_forecast_imputation.sql` (current version).
+- Schema: `docs/architecture/schema/001_init.sql` is frozen; migrations 002 through 009 are implemented. The latest is `docs/architecture/schema/009_sparse_models.sql`; see the ADR index for migration semantics.
 - Local Kilo commands: `/tdd`, `/review`, `/to-tickets`, `/caveman`, `/find-skills` — thin wrappers in `.kilo/command/` that load the matching skills.
 
 ## Agent skills
@@ -51,3 +51,11 @@ The five canonical triage roles map 1:1 to label names (`needs-triage`, `needs-i
 ### Domain docs
 
 Single-context: `GLOSSARY.md` at the repo root; ADRs under `docs/architecture/adr/`. See `docs/agents/domain.md`.
+
+## Bramki (fabryka)
+
+- `pre-commit` — blokuje `.env`, klucze, pliki > 2 MB, wzorce sekretów.
+- `pre-push` — uruchamia `scripts/gate.sh`.
+- `scripts/gate.sh` — składnia Python/PHP + istniejące `npm test` / `pytest`.
+
+Hooki są w repo: `git config core.hooksPath .githooks`.

@@ -1,0 +1,8 @@
+{
+  "projekt": "opendemand",
+  "typ": "wewnetrzny",
+  "klient": "—",
+  "zaadoptowano": "2026-11-29",
+  "gate": "scripts/gate.sh",
+  "hooki": ".githooks"
+}

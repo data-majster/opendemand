@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+# Bramka 1 — przed push. Uruchamia gate projektu (składnia, testy, build).
+set -u
+if [ -x scripts/gate.sh ]; then
+  echo "→ gate: scripts/gate.sh"
+  if ! scripts/gate.sh; then
+    echo "✗ gate nie przeszedł — push przerwany."
+    exit 1
+  fi
+  echo "✓ gate OK"
+else
+  echo "· brak scripts/gate.sh — pomijam gate"
+fi

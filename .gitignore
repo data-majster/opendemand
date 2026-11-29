@@ -57,3 +57,6 @@ playwright-report/
 /src-tauri/icons/ios/
 /packaging/sidecar-dist/
 /packaging/sidecar-build/
+.codegraph/
+.openhands/
+.dm/local/
