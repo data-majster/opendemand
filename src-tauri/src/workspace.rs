@@ -4453,7 +4453,7 @@ async fn write_xlsx_plan(
     let mut row_count = 0u32;
     {
         // Flush completed rows to temporary files instead of retaining the plan.
-        let sheet = workbook.add_worksheet_with_constant_memory();
+        let sheet = workbook.add_worksheet_with_constant_memory()?;
         sheet.set_name("Plan")?;
         for (column, header) in EXPORT_HEADERS.iter().enumerate() {
             sheet.write_string(0, column as u16, *header)?;
