@@ -755,7 +755,19 @@ fn preview_text(path: &Path, descriptor: Option<&ParsingDescriptor>) -> AppResul
         }
     };
 
-    let delimiter = detect_delimiter(&text);
+    // An explicit delimiter is authoritative: detection must never silently
+    // replace a choice the wizard sent, or the preview would disagree with the
+    // import that uses the same descriptor.
+    let delimiter = match descriptor.and_then(|value| value.delimiter.as_deref()) {
+        Some(value) => match single_byte_delimiter(value) {
+            Ok(delimiter) => delimiter,
+            Err(error) => {
+                findings.push(blocking(&error.code, error.message, None));
+                return Ok(empty_preview(detected, findings, truncated, Vec::new()));
+            }
+        },
+        None => detect_delimiter(&text),
+    };
     detected.delimiter = Some((delimiter as char).to_string());
 
     let lines: Vec<&str> = text.lines().collect();
@@ -1034,6 +1046,19 @@ fn parse_sample(
             findings.push(warning(
                 "empty_key_row",
                 format!("Row {line} has an empty key column; the row is skipped."),
+                Some(line.to_string()),
+            ));
+            continue;
+        }
+        // The import excludes a key part that contains the separator. The
+        // preview must report the same exclusion, or a planner sees rows that
+        // never reach the workspace.
+        if parts.iter().any(|part| part.contains(&key_separator)) {
+            findings.push(warning(
+                "key_separator_in_part",
+                format!(
+                    "Row {line} has a key part containing the separator '{key_separator}'; the row is skipped."
+                ),
                 Some(line.to_string()),
             ));
             continue;
@@ -1355,6 +1380,60 @@ mod tests {
         assert!(preview.parsed_rows.is_empty());
         assert!(preview.findings.iter().any(|finding| {
             finding.severity == "blocking" && finding.code == "missing_key_column"
+        }));
+    }
+
+    #[test]
+    fn preview_honours_the_descriptor_delimiter() {
+        let directory = tempfile::tempdir().unwrap();
+        let path = write_temp(
+            directory.path(),
+            "comma.csv",
+            b"SKU,Date,Units\n001,2026-01-05,12\n",
+        );
+        let descriptor = ParsingDescriptor {
+            delimiter: Some(";".into()),
+            key_columns: Some(vec!["SKU".into()]),
+            date_column: Some("Date".into()),
+            quantity_column: Some("Units".into()),
+            date_formats: Some(vec!["%Y-%m-%d".into()]),
+            ..ParsingDescriptor::default()
+        };
+        // The file is comma separated, so a semicolon descriptor cannot find a
+        // header row. Detection must not override the explicit choice.
+        let preview = preview(&path, Some(&descriptor)).unwrap();
+        assert_eq!(preview.detected.delimiter.as_deref(), Some(";"));
+        assert!(!preview.can_parse);
+        assert!(preview.findings.iter().any(|finding| {
+            finding.severity == "blocking" && finding.code == "header_row_not_found"
+        }));
+    }
+
+    #[test]
+    fn preview_flags_a_key_part_that_contains_the_separator() {
+        let directory = tempfile::tempdir().unwrap();
+        let path = write_temp(
+            directory.path(),
+            "separator.csv",
+            b"Kod;Data;Ilosc\nBOX|RED;21.11.2011;12\n009;21.11.2011;7\n",
+        );
+        let descriptor = ParsingDescriptor {
+            delimiter: Some(";".into()),
+            key_separator: Some("|".into()),
+            key_columns: Some(vec!["Kod".into()]),
+            date_column: Some("Data".into()),
+            quantity_column: Some("Ilosc".into()),
+            date_formats: Some(vec!["%d.%m.%Y".into()]),
+            ..ParsingDescriptor::default()
+        };
+        let preview = preview(&path, Some(&descriptor)).unwrap();
+        assert!(preview.can_parse);
+        assert_eq!(preview.parsed_rows.len(), 1);
+        assert_eq!(preview.parsed_rows[0].series_key, "009");
+        assert!(preview.findings.iter().any(|finding| {
+            finding.severity == "warning"
+                && finding.code == "key_separator_in_part"
+                && finding.row_ref.as_deref() == Some("2")
         }));
     }
 

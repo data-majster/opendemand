@@ -88,7 +88,7 @@ export function mappingComplete(form: WizardForm): boolean {
 	);
 }
 
-/** Import is possible only from a clean sample preview and a complete mapping. */
+/** Import is possible only from a parseable sample preview and a complete mapping. */
 export function canImport(
 	preview: ImportPreview | null,
 	form: WizardForm,
@@ -96,7 +96,9 @@ export function canImport(
 ): boolean {
 	if (busy || preview === null) return false;
 	if (!mappingComplete(form)) return false;
-	return blockingFindings(preview.findings).length === 0;
+	if (blockingFindings(preview.findings).length > 0) return false;
+	// A sample without usable rows would only fail later with `empty_import`.
+	return preview.can_parse;
 }
 
 export function composeKey(parts: string[], separator: string): string {
@@ -108,25 +110,42 @@ export function sourceFormat(preview: ImportPreview): 'csv' | 'xlsx' {
 	return preview.sheets.length > 0 ? 'xlsx' : 'csv';
 }
 
+export interface DescriptorOptions {
+	/**
+	 * Keep only the file structure (encoding, delimiter, header row, sheet) and
+	 * leave the column mapping unbound. A structure refresh must reach the
+	 * preview while the mapping is still incomplete.
+	 */
+	structureOnly?: boolean;
+	/**
+	 * When false, the header row is left unset so the preview detects it. The
+	 * form value stays a suggestion until the planner edits it.
+	 */
+	pinHeaderRow?: boolean;
+}
+
 /** Build the wire descriptor; empty optional values become null. */
 export function descriptorFromForm(
 	form: WizardForm,
 	format: 'csv' | 'xlsx',
-	sheets: string[]
+	sheets: string[],
+	options: DescriptorOptions = {}
 ): ParsingDescriptor {
+	const structureOnly = options.structureOnly === true;
+	const headerRow = options.pinHeaderRow === false ? null : form.headerRow;
 	return {
 		descriptor_version: 1,
 		format,
 		encoding: format === 'xlsx' ? null : form.encoding,
 		delimiter: format === 'xlsx' ? null : form.delimiter,
-		header_row: form.headerRow,
+		header_row: headerRow,
 		sheet: format === 'xlsx' ? form.sheet || sheets[0] || null : null,
-		key_columns: form.keyColumns,
+		key_columns: structureOnly ? null : form.keyColumns,
 		key_separator: form.keySeparator || DEFAULT_KEY_SEPARATOR,
-		date_column: form.dateColumn,
-		quantity_column: form.quantityColumn,
+		date_column: structureOnly ? null : form.dateColumn,
+		quantity_column: structureOnly ? null : form.quantityColumn,
 		unit_column: null,
-		date_formats: form.dateFormats,
+		date_formats: structureOnly ? null : form.dateFormats,
 		decimal_separator: form.decimalSeparator,
 		thousands_separator:
 			THOUSANDS_SEPARATORS.find((separator) => separator === form.thousandsSeparator) ?? null,

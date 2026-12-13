@@ -85,6 +85,17 @@ test('descriptor preview: commit stays disabled while busy or unmapped', () => {
 	assert.equal(canImport(null, completeForm(), false), false);
 });
 
+test('descriptor preview: a sample without usable rows keeps the import disabled', () => {
+	// The sample may contain only unusable rows; the import would fail with
+	// `empty_import` after the planner confirmed it, so the gate stays closed.
+	assert.equal(canImport(previewFixture({ can_parse: false }), completeForm(), false), false);
+	assert.equal(
+		canImport(previewFixture({ parsed_rows: [], can_parse: false }), completeForm(), false),
+		false
+	);
+	assert.equal(canImport(previewFixture({ can_parse: true }), completeForm(), false), true);
+});
+
 test('column mapping requires one key, one date, and one quantity column', () => {
 	const form = emptyForm();
 	assert.equal(mappingComplete(form), false);
@@ -135,6 +146,30 @@ test('descriptor from form: an empty sheet selection falls back to the first she
 	const form = completeForm();
 	const descriptor = descriptorFromForm(form, 'xlsx', ['Sprzedaz', 'Inne']);
 	assert.equal(descriptor.sheet, 'Sprzedaz');
+});
+
+test('structure descriptor keeps the file structure and leaves the mapping unbound', () => {
+	const form = emptyForm();
+	form.encoding = 'windows-1250';
+	form.delimiter = ';';
+	form.headerRow = 3;
+
+	const descriptor = descriptorFromForm(form, 'csv', [], { structureOnly: true });
+	assert.equal(descriptor.encoding, 'windows-1250');
+	assert.equal(descriptor.delimiter, ';');
+	assert.equal(descriptor.header_row, 3);
+	assert.equal(descriptor.key_columns, null);
+	assert.equal(descriptor.date_column, null);
+	assert.equal(descriptor.quantity_column, null);
+	assert.equal(descriptor.date_formats, null);
+});
+
+test('a detected header row stays unset until the planner pins it', () => {
+	const form = emptyForm();
+	form.headerRow = 3;
+	assert.equal(descriptorFromForm(form, 'csv', [], { pinHeaderRow: false }).header_row, null);
+	assert.equal(descriptorFromForm(form, 'csv', [], { pinHeaderRow: true }).header_row, 3);
+	assert.equal(descriptorFromForm(form, 'csv', []).header_row, 3);
 });
 
 test('applyDetected adopts the detected file structure', () => {
