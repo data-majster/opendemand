@@ -50,6 +50,8 @@ const en = {
 	'wizard.warning': 'Warning',
 	'wizard.noFindings': 'No problems found in the sample.',
 	'wizard.mappingIncomplete': 'Select at least one key column, a date column, and a quantity column.',
+	'wizard.noUsableRows':
+		'Import is disabled: the preview has no usable rows. Check the file structure and the column mapping.',
 	'wizard.import': 'Import',
 	'wizard.cancel': 'Close',
 	'wizard.refreshing': 'Reading the file…',
@@ -357,6 +359,8 @@ const pl: Record<MessageKey, string> = {
 	'wizard.warning': 'Ostrzeżenie',
 	'wizard.noFindings': 'Brak problemów w próbce.',
 	'wizard.mappingIncomplete': 'Wybierz co najmniej jedną kolumnę klucza, kolumnę daty i kolumnę ilości.',
+	'wizard.noUsableRows':
+		'Import jest zablokowany: podgląd nie ma żadnych użytecznych wierszy. Sprawdź strukturę pliku i mapowanie kolumn.',
 	'wizard.import': 'Importuj',
 	'wizard.cancel': 'Zamknij',
 	'wizard.refreshing': 'Wczytywanie pliku…',
@@ -663,6 +667,8 @@ const es: Record<MessageKey, string> = {
 	'wizard.noFindings': 'No se encontraron problemas en la muestra.',
 	'wizard.mappingIncomplete':
 		'Selecciona al menos una columna de clave, una columna de fecha y una columna de cantidad.',
+	'wizard.noUsableRows':
+		'La importación está desactivada: la vista previa no tiene filas utilizables. Revisa la estructura del archivo y el mapeo de columnas.',
 	'wizard.import': 'Importar',
 	'wizard.cancel': 'Cerrar',
 	'wizard.refreshing': 'Leyendo el archivo…',

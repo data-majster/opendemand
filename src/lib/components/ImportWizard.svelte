@@ -42,7 +42,11 @@
 	let busy = $state(false);
 	let importing = $state(false);
 	let error = $state<string | null>(null);
-	let adoptDetection = $state(false);
+	// True once the file structure is known (detected or restored from a saved
+	// configuration). From then on every preview carries the current structure.
+	let structureKnown = $state(false);
+	// The header row stays a detected suggestion until the planner edits it.
+	let headerRowPinned = $state(false);
 	let requestId = 0;
 	let configs = $state<ImportConfig[]>([]);
 	let selectedConfigId = $state<number | null>(null);
@@ -99,7 +103,21 @@
 		const config = selectedConfig();
 		if (!config) return;
 		form = applyConfig(config.descriptor);
+		structureKnown = true;
+		headerRowPinned = true;
 		configName = config.name;
+		void refresh();
+	}
+
+	/** A new sheet has its own header row, so detection runs again. */
+	function onSheetChange() {
+		headerRowPinned = false;
+		void refresh();
+	}
+
+	/** The header row is authoritative only after the planner edits it. */
+	function onHeaderRowChange() {
+		headerRowPinned = true;
 		void refresh();
 	}
 
@@ -139,7 +157,8 @@
 			preview = null;
 			const config = selectedConfig();
 			form = config ? applyConfig(config.descriptor) : emptyForm();
-			adoptDetection = config === undefined;
+			structureKnown = config !== undefined;
+			headerRowPinned = config !== undefined;
 			await refresh();
 		} catch (caught) {
 			error = describeError(caught).message;
@@ -153,17 +172,27 @@
 		error = null;
 		const current = preview;
 		const format = current ? sourceFormat(current) : 'csv';
-		const descriptor = mappingComplete(form)
-			? descriptorFromForm(form, format, current?.sheets ?? [])
+		// The first read detects the structure. Every later read carries the
+		// current structure, so sheet, header-row, and delimiter edits reach the
+		// preview even before the mapping is complete.
+		const descriptor = structureKnown
+			? descriptorFromForm(form, format, current?.sheets ?? [], {
+					structureOnly: !mappingComplete(form),
+					pinHeaderRow: headerRowPinned
+				})
 			: null;
 		try {
 			const result = await previewImport(path, descriptor);
 			if (token !== requestId) return;
 			preview = result;
 			if (descriptor === null) {
-				const outcome = adoptDetectionOnce(form, result, adoptDetection);
+				const outcome = adoptDetectionOnce(form, result, true);
 				form = outcome.form;
-				if (outcome.applied) adoptDetection = false;
+				structureKnown = outcome.applied;
+			} else if (!headerRowPinned && result.detected.header_row != null) {
+				// Keep the field honest when the preview detected the header row
+				// for the chosen sheet.
+				form.headerRow = result.detected.header_row;
 			}
 		} catch (caught) {
 			if (token !== requestId) return;
@@ -272,7 +301,7 @@
 				<legend>{t(locale, 'wizard.structure')}</legend>
 				{#if preview.sheets.length > 0}
 					<label for="wizard-sheet">{t(locale, 'wizard.sheet')}</label>
-					<select id="wizard-sheet" bind:value={form.sheet} onchange={() => void refresh()}>
+					<select id="wizard-sheet" bind:value={form.sheet} onchange={onSheetChange}>
 						{#each preview.sheets as sheet (sheet)}
 							<option value={sheet}>{sheet}</option>
 						{/each}
@@ -301,7 +330,7 @@
 					type="number"
 					min="1"
 					bind:value={form.headerRow}
-					onchange={() => void refresh()}
+					onchange={onHeaderRowChange}
 				/>
 			</fieldset>
 
@@ -431,6 +460,9 @@
 			<button class="btn btn-primary" disabled={!ready} onclick={runImport}>
 				{t(locale, 'wizard.import')}
 			</button>
+			{#if mappingComplete(form) && !preview.can_parse}
+				<p class="muted small">{t(locale, 'wizard.noUsableRows')}</p>
+			{/if}
 		</div>
 	{/if}
 </section>
