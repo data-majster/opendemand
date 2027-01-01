@@ -20,7 +20,7 @@
   },
   "dependencies": {
     "@tanstack/svelte-query": "^6.4.7",
-    "@tauri-apps/api": "^2.12.3",
+    "@tauri-apps/api": "^2.13.0",
     "@tauri-apps/plugin-dialog": "^2"
   },
   "devDependencies": {
